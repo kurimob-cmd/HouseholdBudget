@@ -19,6 +19,9 @@ body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP"
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 h1{font-size:20px;margin:0}
 .csv-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+.lang-toggle{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-right:6px;vertical-align:middle}
+.lang-toggle button{padding:7px 10px;font-size:12px;background:var(--surface);color:var(--text);border:none;cursor:pointer}
+.lang-toggle button.on{background:var(--accent);color:var(--accent-text)}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tab{flex:1;padding:9px 2px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;font-size:13px;cursor:pointer}
 .tab.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
@@ -69,44 +72,45 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
 <body>
 <div class="wrap">
   <header>
-    <h1>家計簿</h1>
+    <h1 data-i18n="appTitle">家計簿</h1>
     <span>
-      <button class="csv-btn" id="csvBtn">CSV出力</button>
-      <button class="csv-btn" id="importBtn">CSVインポート</button>
+      <span class="lang-toggle"><button id="langJa">日本語</button><button id="langEn">EN</button></span>
+      <button class="csv-btn" id="csvBtn" data-i18n="exportCsv">CSV出力</button>
+      <button class="csv-btn" id="importBtn" data-i18n="importCsv">CSVインポート</button>
       <input type="file" id="importFile" accept=".csv,text/csv" style="display:none">
     </span>
   </header>
-  <div class="sub" style="margin:-4px 0 10px">※ CSVインポートは「追加」（今のデータに足す）か「置き換え」（今のデータを全て消す）が選べます。共有相手から受け取ったファイルは通常「追加」で取り込んでください。</div>
+  <div class="sub" style="margin:-4px 0 10px" data-i18n="importNote">※ CSVインポートは「追加」（今のデータに足す）か「置き換え」（今のデータを全て消す）が選べます。共有相手から受け取ったファイルは通常「追加」で取り込んでください。</div>
   <div class="card" id="importPanel" style="display:none;margin-bottom:12px">
-    <h2>CSVインポート</h2>
+    <h2 data-i18n="importCsv">CSVインポート</h2>
     <div class="sub" id="importInfo" style="margin:6px 0"></div>
-    <button class="btn" id="importAddBtn">追加する（重複はスキップ）</button>
-    <button class="btn sub" id="importReplaceBtn" style="color:var(--danger)">全て置き換える（現在のデータを削除）</button>
-    <button class="btn sub" id="importCancelBtn">キャンセル</button>
+    <button class="btn" id="importAddBtn" data-i18n="importAdd">追加する（重複はスキップ）</button>
+    <button class="btn sub" id="importReplaceBtn" style="color:var(--danger)" data-i18n="importReplace">全て置き換える（現在のデータを削除）</button>
+    <button class="btn sub" id="importCancelBtn" data-i18n="cancel">キャンセル</button>
   </div>
 
   <div class="tabs">
-    <button class="tab on" data-tab="reg">登録</button>
-    <button class="tab" data-tab="sum">月次サマリ</button>
-    <button class="tab" data-tab="cmp">月毎の比較</button>
-    <button class="tab" data-tab="cats">種別管理</button>
+    <button class="tab on" data-tab="reg" data-i18n="tabReg">登録</button>
+    <button class="tab" data-tab="sum" data-i18n="tabSum">月次サマリ</button>
+    <button class="tab" data-tab="cmp" data-i18n="tabCmp">月毎の比較</button>
+    <button class="tab" data-tab="cats" data-i18n="tabCats">種別管理</button>
   </div>
 
   <!-- 登録 -->
   <section class="screen on" id="s-reg">
     <div class="card">
       <h2 id="formTitle">支出を登録</h2>
-      <div class="lbl">日付</div>
+      <div class="lbl" data-i18n="date">日付</div>
       <input type="date" id="fDate">
-      <div class="lbl">種別</div>
+      <div class="lbl" data-i18n="category">種別</div>
       <div class="chips" id="catChips"></div>
-      <div class="lbl">タグ（過去のタグが候補に出ます）</div>
-      <input type="text" id="fTag" list="tagList" placeholder="タグを入力（任意）" autocomplete="off">
+      <div class="lbl" data-i18n="tagLabel">タグ（過去のタグが候補に出ます）</div>
+      <input type="text" id="fTag" list="tagList" placeholder="タグを入力（任意）" data-i18n-ph="tagPlaceholder" autocomplete="off">
       <datalist id="tagList"></datalist>
       <div class="chips" id="tagChips" style="margin-top:6px"></div>
-      <div class="lbl">金額</div>
+      <div class="lbl" data-i18n="amount">金額</div>
       <input type="number" id="fAmount" class="amt" min="1" step="1" inputmode="numeric" placeholder="0">
-      <div class="lbl">決済手段</div>
+      <div class="lbl" data-i18n="payment">決済手段</div>
       <div class="seg" id="paySeg">
         <button data-pay="現金">現金</button>
         <button data-pay="カード" class="on">カード</button>
@@ -114,11 +118,11 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
       </div>
       <div class="err" id="formErr"></div>
       <button class="btn" id="submitBtn">登録する</button>
-      <button class="btn sub" id="cancelEditBtn" style="display:none">編集をキャンセル</button>
+      <button class="btn sub" id="cancelEditBtn" style="display:none" data-i18n="cancelEdit">編集をキャンセル</button>
     </div>
 
     <div class="card" style="margin-top:12px">
-      <h2>明細</h2>
+      <h2 data-i18n="entries">明細</h2>
       <div class="month-pick" style="margin:6px 0">
         <input type="month" id="listMonth">
         <span class="sub" id="listCount"></span>
@@ -136,11 +140,11 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
       <div class="sub" id="sumNote" style="margin-top:8px"></div>
       <div class="total" id="sumTotal">¥0</div>
       <div class="sub" id="sumPace"></div>
-      <div class="lbl">カテゴリ別</div>
+      <div class="lbl" data-i18n="byCategory">カテゴリ別</div>
       <div id="sumCats"></div>
-      <div class="lbl">決済手段別</div>
+      <div class="lbl" data-i18n="byPayment">決済手段別</div>
       <div id="sumPays"></div>
-      <div class="lbl">日ごとの累計</div>
+      <div class="lbl" data-i18n="dailyCumulative">日ごとの累計</div>
       <div class="mini-chart" id="sumChart"></div>
       <div class="sub" id="sumCount" style="margin-top:8px"></div>
     </div>
@@ -149,26 +153,26 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
   <!-- 月毎の比較 -->
   <section class="screen" id="s-cmp">
     <div class="card">
-      <h2>月毎の比較</h2>
-      <div class="lbl">比較する月</div>
+      <h2 data-i18n="tabCmp">月毎の比較</h2>
+      <div class="lbl" data-i18n="compareMonths">比較する月</div>
       <div class="checks" id="cmpChecks"></div>
       <div class="table-wrap"><table id="cmpTable"></table></div>
-      <div class="sub" style="margin-top:8px">* は今月（途中経過）</div>
+      <div class="sub" style="margin-top:8px" data-i18n="cmpFootnote">* は今月（途中経過）</div>
     </div>
   </section>
 
   <!-- 種別管理 -->
   <section class="screen" id="s-cats">
     <div class="card">
-      <h2>種別の管理</h2>
-      <div class="sub">明細で使われている種別は削除できません（過去データが壊れるため）。名前の変更は過去の明細にも反映されます。削除できるのは未使用の種別だけです。</div>
-      <div class="lbl">種別を追加</div>
+      <h2 data-i18n="catsTitle">種別の管理</h2>
+      <div class="sub" data-i18n="catsNote">明細で使われている種別は削除できません（過去データが壊れるため）。名前の変更は過去の明細にも反映されます。削除できるのは未使用の種別だけです。</div>
+      <div class="lbl" data-i18n="addCategory">種別を追加</div>
       <div style="display:flex;gap:8px">
-        <input type="text" id="newCatName" placeholder="新しい種別名">
-        <button class="mini-btn" id="addCatBtn" style="padding:6px 16px;font-size:14px">追加</button>
+        <input type="text" id="newCatName" placeholder="新しい種別名" data-i18n-ph="newCatPlaceholder">
+        <button class="mini-btn" id="addCatBtn" style="padding:6px 16px;font-size:14px" data-i18n="add">追加</button>
       </div>
       <div class="err" id="catErr"></div>
-      <div class="lbl">種別の一覧</div>
+      <div class="lbl" data-i18n="catList">種別の一覧</div>
       <div id="catList"></div>
     </div>
   </section>
@@ -178,11 +182,111 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
 "use strict";
 const LS_ENTRIES = "household-budget.entries.v1";
 const LS_CATS = "household-budget.categories.v1";
+const LS_LANG = "household-budget.lang.v1";
 const DEFAULT_CATS = ["食費","外食費","遊興費","服飾費","雑費"];
 const PAYMENTS = ["現金","カード","ポイント"];
 
+// ---------- i18n（表示言語のみを切り替える。保存データの値は変えない） ----------
+const STRINGS = {
+  ja: {
+    appTitle: "家計簿",
+    exportCsv: "CSV出力", importCsv: "CSVインポート",
+    importNote: "※ CSVインポートは「追加」（今のデータに足す）か「置き換え」（今のデータを全て消す）が選べます。共有相手から受け取ったファイルは通常「追加」で取り込んでください。",
+    importAdd: "追加する（重複はスキップ）", importReplace: "全て置き換える（現在のデータを削除）", cancel: "キャンセル",
+    tabReg: "登録", tabSum: "月次サマリ", tabCmp: "月毎の比較", tabCats: "種別管理",
+    formAddTitle: "支出を登録", formEditTitle: "明細を編集",
+    date: "日付", category: "種別", tagLabel: "タグ（過去のタグが候補に出ます）", tagPlaceholder: "タグを入力（任意）",
+    amount: "金額", payment: "決済手段",
+    submitAdd: "登録する", submitEdit: "更新する", cancelEdit: "編集をキャンセル",
+    entries: "明細",
+    byCategory: "カテゴリ別", byPayment: "決済手段別", dailyCumulative: "日ごとの累計",
+    compareMonths: "比較する月", cmpFootnote: "* は今月（途中経過）",
+    catsTitle: "種別の管理",
+    catsNote: "明細で使われている種別は削除できません（過去データが壊れるため）。名前の変更は過去の明細にも反映されます。削除できるのは未使用の種別だけです。",
+    addCategory: "種別を追加", newCatPlaceholder: "新しい種別名", add: "追加", catList: "種別の一覧",
+    addChip: "＋追加", newCatPrompt: "新しい種別名を入力してください",
+    errDate: "日付を入力してください", errAmount: "金額を入力してください",
+    edit: "編集", del: "削除", rename: "変更", cantDelete: "削除不可", inUseTitle: "使われている種別は削除できません",
+    emptyMonth: "この月の登録はまだありません",
+    noEntriesYet: "登録がまだありません",
+    readFail: "ファイルの読み込みに失敗しました",
+    importNone: "取り込める明細がありませんでした（形式をご確認ください）。現在のデータは変更されていません。",
+    dupName: "その種別名は既にあります",
+    inUseAlert: "使われている種別は削除できません",
+    catNameRequired: "種別名を入力してください",
+    renamePrompt: "種別名を変更します（過去の明細にも反映されます）",
+    tableCategory: "カテゴリ", tableTotal: "合計",
+    selectMonth: "月を選んでください",
+    payments: { "現金": "現金", "カード": "カード", "ポイント": "ポイント" },
+    listCount: (n, total) => n + "件 / 合計 " + total,
+    countEntries: n => n + "件の登録",
+    usageTag: n => n + "件",
+    sumNoteSuffix: d => "（" + d + "日時点の途中経過）",
+    paceText: (prevStr, diffStr, diff) => "前月の同日まで（" + prevStr + "）と比べて " +
+      (diff === 0 ? "同じペース" : diff > 0 ? `<span class="up">${diffStr} 多い</span> ペース` : `<span class="down">${diffStr} 少ない</span> ペース`),
+    deleteConfirm: (date, cat, amt) => date + " の " + cat + " " + amt + " を削除しますか？",
+    importInfo: (n, skipped, cur) => "ファイルから " + n + " 件の明細を読み込みました" +
+      (skipped ? "（形式が合わない " + skipped + " 行は対象外）" : "") + "。取り込み方法を選んでください。現在は " + cur + " 件の明細があります。",
+    importAdded: (n, dupes, skipped) => "追加しました：" + n + " 件" +
+      (dupes ? "（重複 " + dupes + " 件はスキップ）" : "") + (skipped ? "／形式が合わない " + skipped + " 行は対象外" : ""),
+    replaceConfirm: (cur, n) => "置き換えを実行します。\n\n現在登録されている明細 " + cur + " 件は全て削除され、ファイルの " + n + " 件に置き換わります。\n\nよろしいですか？",
+    importReplaced: (n, skipped) => "置き換えました：" + n + " 件" + (skipped ? "（形式が合わない " + skipped + " 行は対象外）" : ""),
+    deleteCatConfirm: name => "種別「" + name + "」を削除しますか？（未使用なので明細への影響はありません）",
+  },
+  en: {
+    appTitle: "Household Budget",
+    exportCsv: "Export CSV", importCsv: "Import CSV",
+    importNote: "Note: CSV import lets you choose \"Add\" (append to your current data) or \"Replace\" (delete all current data). For a file received from someone you share with, normally choose \"Add\".",
+    importAdd: "Add (skip duplicates)", importReplace: "Replace all (deletes current data)", cancel: "Cancel",
+    tabReg: "Add", tabSum: "Monthly Summary", tabCmp: "Compare Months", tabCats: "Categories",
+    formAddTitle: "Add Expense", formEditTitle: "Edit Entry",
+    date: "Date", category: "Category", tagLabel: "Tag (past tags appear as suggestions)", tagPlaceholder: "Tag (optional)",
+    amount: "Amount", payment: "Payment Method",
+    submitAdd: "Add", submitEdit: "Update", cancelEdit: "Cancel Edit",
+    entries: "Entries",
+    byCategory: "By Category", byPayment: "By Payment Method", dailyCumulative: "Daily Cumulative Total",
+    compareMonths: "Months to compare", cmpFootnote: "* = current month (in progress)",
+    catsTitle: "Manage Categories",
+    catsNote: "Categories used by entries cannot be deleted (to protect past data). Renaming a category also updates past entries. Only unused categories can be deleted.",
+    addCategory: "Add a category", newCatPlaceholder: "New category name", add: "Add", catList: "Categories",
+    addChip: "+ Add", newCatPrompt: "Enter a new category name",
+    errDate: "Please enter a date", errAmount: "Please enter an amount",
+    edit: "Edit", del: "Delete", rename: "Rename", cantDelete: "Can't delete", inUseTitle: "Categories in use cannot be deleted",
+    emptyMonth: "No entries for this month yet",
+    noEntriesYet: "No entries yet",
+    readFail: "Failed to read the file",
+    importNone: "No importable entries were found (please check the format). Your current data has not been changed.",
+    dupName: "That category name already exists",
+    inUseAlert: "Categories in use cannot be deleted",
+    catNameRequired: "Please enter a category name",
+    renamePrompt: "Rename category (past entries will be updated too)",
+    tableCategory: "Category", tableTotal: "Total",
+    selectMonth: "Select at least one month",
+    payments: { "現金": "Cash", "カード": "Card", "ポイント": "Points" },
+    listCount: (n, total) => n + " entries / Total " + total,
+    countEntries: n => n + " entries",
+    usageTag: n => n + " entries",
+    sumNoteSuffix: d => " (in progress, as of day " + d + ")",
+    paceText: (prevStr, diffStr, diff) => "Pace vs. last month through the same day (" + prevStr + "): " +
+      (diff === 0 ? "the same" : diff > 0 ? `<span class="up">${diffStr} more</span>` : `<span class="down">${diffStr} less</span>`),
+    deleteConfirm: (date, cat, amt) => "Delete " + cat + " (" + amt + ") on " + date + "?",
+    importInfo: (n, skipped, cur) => "Loaded " + n + " entries from the file" +
+      (skipped ? " (" + skipped + " rows with an incompatible format were ignored)" : "") + ". Choose how to import. You currently have " + cur + " entries.",
+    importAdded: (n, dupes, skipped) => "Added " + n + " entries" +
+      (dupes ? " (" + dupes + " duplicates skipped)" : "") + (skipped ? " / " + skipped + " rows with an incompatible format were ignored" : ""),
+    replaceConfirm: (cur, n) => "Replace all data?\n\nAll " + cur + " entries currently saved will be deleted and replaced with the " + n + " entries from the file.\n\nAre you sure?",
+    importReplaced: (n, skipped) => "Replaced with " + n + " entries" + (skipped ? " (" + skipped + " rows with an incompatible format were ignored)" : ""),
+    deleteCatConfirm: name => "Delete the category \"" + name + "\"? (It is unused, so no entries will be affected.)",
+  },
+};
+const MONTH_NAMES_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
 const load = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let lang = load(LS_LANG, "ja");
+if (lang !== "en") lang = "ja";
+const t = k => STRINGS[lang][k];
+const payLabel = p => (STRINGS[lang].payments && STRINGS[lang].payments[p]) || p;
 let entries = load(LS_ENTRIES, []);
 let categories = load(LS_CATS, DEFAULT_CATS.slice());
 if (!Array.isArray(categories) || categories.length === 0) categories = DEFAULT_CATS.slice();
@@ -191,7 +295,7 @@ const $ = id => document.getElementById(id);
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
 const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
 const monthOf = dateStr => dateStr.slice(0,7);
-const monthLabel = mk => { const [y,m] = mk.split("-"); return y + "年" + Number(m) + "月"; };
+const monthLabel = mk => { const [y,m] = mk.split("-"); return lang === "en" ? MONTH_NAMES_EN[Number(m) - 1] + " " + y : y + "年" + Number(m) + "月"; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // ---------- フォーム状態 ----------
@@ -209,9 +313,9 @@ function renderCatChips(){
     $("catChips").appendChild(b);
   });
   const add = document.createElement("button");
-  add.className = "chip"; add.textContent = "＋追加";
+  add.className = "chip"; add.textContent = t("addChip");
   add.onclick = () => {
-    const name = prompt("新しい種別名を入力してください");
+    const name = prompt(t("newCatPrompt"));
     if (!name) return;
     const n = name.trim();
     if (!n) return;
@@ -252,8 +356,8 @@ function resetForm(){
   $("fTag").value = "";
   $("fAmount").value = "";
   $("formErr").textContent = "";
-  $("formTitle").textContent = "支出を登録";
-  $("submitBtn").textContent = "登録する";
+  $("formTitle").textContent = t("formAddTitle");
+  $("submitBtn").textContent = t("submitAdd");
   $("cancelEditBtn").style.display = "none";
 }
 
@@ -261,8 +365,8 @@ $("submitBtn").onclick = () => {
   const date = $("fDate").value;
   const amount = Number($("fAmount").value);
   const tag = $("fTag").value.trim();
-  if (!date) { $("formErr").textContent = "日付を入力してください"; return; }
-  if (!amount || amount <= 0) { $("formErr").textContent = "金額を入力してください"; return; }
+  if (!date) { $("formErr").textContent = t("errDate"); return; }
+  if (!amount || amount <= 0) { $("formErr").textContent = t("errAmount"); return; }
   if (editingId) {
     const e = entries.find(x => x.id === editingId);
     if (e) Object.assign(e, { date, category: selCat, tag, amount, payment: selPay });
@@ -285,8 +389,8 @@ function startEdit(id){
   $("fTag").value = e.tag || "";
   $("fAmount").value = e.amount;
   setPay(e.payment);
-  $("formTitle").textContent = "明細を編集";
-  $("submitBtn").textContent = "更新する";
+  $("formTitle").textContent = t("formEditTitle");
+  $("submitBtn").textContent = t("submitEdit");
   $("cancelEditBtn").style.display = "";
   switchTab("reg");
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -294,7 +398,7 @@ function startEdit(id){
 function deleteEntry(id){
   const e = entries.find(x => x.id === id);
   if (!e) return;
-  if (!confirm(e.date + " の " + e.category + " " + yen(e.amount) + " を削除しますか？")) return;
+  if (!confirm(t("deleteConfirm")(e.date, e.category, yen(e.amount)))) return;
   entries = entries.filter(x => x.id !== id);
   save(LS_ENTRIES, entries);
   if (editingId === id) resetForm();
@@ -305,12 +409,12 @@ function deleteEntry(id){
 function renderList(){
   const mk = $("listMonth").value || monthOf(todayStr());
   const list = entries.filter(e => monthOf(e.date) === mk).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  $("listCount").textContent = list.length + "件 / 合計 " + yen(list.reduce((s,e) => s + e.amount, 0));
-  if (list.length === 0) { $("entryList").innerHTML = '<div class="empty">この月の登録はまだありません</div>'; return; }
+  $("listCount").textContent = t("listCount")(list.length, yen(list.reduce((s,e) => s + e.amount, 0)));
+  if (list.length === 0) { $("entryList").innerHTML = '<div class="empty">' + t("emptyMonth") + '</div>'; return; }
   $("entryList").innerHTML = list.map(e =>
     `<div class="row"><span>${esc(e.date.slice(5))} ${esc(e.category)}${e.tag ? `<span class="tag">${esc(e.tag)}</span>` : ""}</span>` +
-    `<span>${yen(e.amount)} ${esc(e.payment)} ` +
-    `<button class="mini-btn" data-edit="${e.id}">編集</button> <button class="mini-btn danger" data-del="${e.id}">削除</button></span></div>`
+    `<span>${yen(e.amount)} ${esc(payLabel(e.payment))} ` +
+    `<button class="mini-btn" data-edit="${e.id}">${t("edit")}</button> <button class="mini-btn danger" data-del="${e.id}">${t("del")}</button></span></div>`
   ).join("");
   $("entryList").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
   $("entryList").querySelectorAll("[data-del]").forEach(b => b.onclick = () => deleteEntry(b.dataset.del));
@@ -325,7 +429,7 @@ function renderSummary(){
   const nowMk = monthOf(todayStr());
   const isCurrent = mk === nowMk;
   const today = new Date();
-  $("sumNote").textContent = monthLabel(mk) + (isCurrent ? "（" + today.getDate() + "日時点の途中経過）" : "");
+  $("sumNote").textContent = monthLabel(mk) + (isCurrent ? t("sumNoteSuffix")(today.getDate()) : "");
   $("sumTotal").textContent = yen(total);
   // 前月同日ペース比較（今月のみ）
   if (isCurrent) {
@@ -335,8 +439,7 @@ function renderSummary(){
     const prevSame = monthEntries(pmk).filter(e => Number(e.date.slice(8,10)) <= d).reduce((s,e) => s + e.amount, 0);
     if (prevSame > 0) {
       const diff = total - prevSame;
-      $("sumPace").innerHTML = "前月の同日まで（" + yen(prevSame) + "）と比べて " +
-        (diff === 0 ? "同じペース" : diff > 0 ? `<span class="up">${yen(diff)} 多い</span> ペース` : `<span class="down">${yen(-diff)} 少ない</span> ペース`);
+      $("sumPace").innerHTML = t("paceText")(yen(prevSame), yen(Math.abs(diff)), diff);
     } else $("sumPace").textContent = "";
   } else $("sumPace").textContent = "";
   // カテゴリ別
@@ -346,12 +449,12 @@ function renderSummary(){
   const max = cats.length ? cats[0][1] : 0;
   $("sumCats").innerHTML = cats.length ? cats.map(([c,v]) =>
     `<div class="bar-row"><span>${esc(c)}</span><div class="bar"><i style="width:${max ? Math.round(v/max*100) : 0}%"></i></div><span style="text-align:right">${yen(v)}</span></div>`
-  ).join("") : '<div class="empty">この月の登録はまだありません</div>';
+  ).join("") : '<div class="empty">' + t("emptyMonth") + '</div>';
   // 決済手段別
   const byPay = new Map();
   list.forEach(e => byPay.set(e.payment, (byPay.get(e.payment) || 0) + e.amount));
   $("sumPays").innerHTML = PAYMENTS.filter(p => byPay.has(p)).map(p =>
-    `<div class="row"><span>${p}</span><span>${yen(byPay.get(p))}</span></div>`).join("");
+    `<div class="row"><span>${payLabel(p)}</span><span>${yen(byPay.get(p))}</span></div>`).join("");
   // 日ごと累計
   const days = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)), 0).getDate();
   const perDay = new Array(days).fill(0);
@@ -361,7 +464,7 @@ function renderSummary(){
   const upto = isCurrent ? today.getDate() : days;
   $("sumChart").innerHTML = cums.slice(0, upto).map(v =>
     `<i style="height:${cmax ? Math.max(4, Math.round(v/cmax*100)) : 4}%"></i>`).join("");
-  $("sumCount").textContent = list.length + "件の登録";
+  $("sumCount").textContent = t("countEntries")(list.length);
 }
 
 // ---------- 月毎の比較 ----------
@@ -390,21 +493,21 @@ function renderCompare(){
 function renderCompareTable(){
   const months = allMonths().filter(m => cmpSelected.has(m));
   const nowMk = monthOf(todayStr());
-  if (months.length === 0) { $("cmpTable").innerHTML = '<tbody><tr><td class="empty">月を選んでください</td></tr></tbody>'; return; }
+  if (months.length === 0) { $("cmpTable").innerHTML = '<tbody><tr><td class="empty">' + t("selectMonth") + '</td></tr></tbody>'; return; }
   const catSet = [];
   months.forEach(mk => monthEntries(mk).forEach(e => { if (!catSet.includes(e.category)) catSet.push(e.category); }));
   const sum = (mk, cat) => monthEntries(mk).filter(e => !cat || e.category === cat).reduce((s,e) => s + e.amount, 0);
-  let html = "<thead><tr><th>カテゴリ</th>" + months.map(mk => `<th>${monthLabel(mk)}${mk === nowMk ? "*" : ""}</th>`).join("") + "</tr></thead><tbody>";
+  let html = "<thead><tr><th>" + t("tableCategory") + "</th>" + months.map(mk => `<th>${monthLabel(mk)}${mk === nowMk ? "*" : ""}</th>`).join("") + "</tr></thead><tbody>";
   catSet.forEach(c => {
     html += `<tr><td>${esc(c)}</td>` + months.map(mk => `<td>${yen(sum(mk, c))}</td>`).join("") + "</tr>";
   });
-  html += '<tr class="tot"><td>合計</td>' + months.map(mk => `<td>${yen(sum(mk, null))}</td>`).join("") + "</tr></tbody>";
+  html += '<tr class="tot"><td>' + t("tableTotal") + '</td>' + months.map(mk => `<td>${yen(sum(mk, null))}</td>`).join("") + "</tr></tbody>";
   $("cmpTable").innerHTML = html;
 }
 
 // ---------- CSV出力 ----------
 $("csvBtn").onclick = () => {
-  if (entries.length === 0) { alert("登録がまだありません"); return; }
+  if (entries.length === 0) { alert(t("noEntriesYet")); return; }
   const rows = [["日付","種別","タグ","金額","決済手段"]];
   [...entries].sort((a,b) => a.date.localeCompare(b.date)).forEach(e => rows.push([e.date, e.category, e.tag || "", e.amount, e.payment]));
   const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
@@ -443,7 +546,7 @@ $("importFile").onchange = async () => {
   $("importFile").value = "";
   if (!file) return;
   let text;
-  try { text = await file.text(); } catch { alert("ファイルの読み込みに失敗しました"); return; }
+  try { text = await file.text(); } catch { alert(t("readFail")); return; }
   const rows = parseCsv(text);
   const imported = [];
   let skipped = 0;
@@ -458,13 +561,16 @@ $("importFile").onchange = async () => {
       payment: PAYMENTS.includes(payment) ? payment : "現金",
     });
   });
-  if (imported.length === 0) { alert("取り込める明細がありませんでした（形式をご確認ください）。現在のデータは変更されていません。"); return; }
+  if (imported.length === 0) { alert(t("importNone")); return; }
   pendingImport = { imported, skipped };
-  $("importInfo").textContent = "ファイルから " + imported.length + " 件の明細を読み込みました" +
-    (skipped ? "（形式が合わない " + skipped + " 行は対象外）" : "") + "。取り込み方法を選んでください。現在は " + entries.length + " 件の明細があります。";
+  renderImportInfo();
   $("importPanel").style.display = "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
+function renderImportInfo(){
+  if (!pendingImport) return;
+  $("importInfo").textContent = t("importInfo")(pendingImport.imported.length, pendingImport.skipped, entries.length);
+}
 function finishImport(newEntries, message){
   entries = newEntries;
   entries.forEach(e => { if (!categories.includes(e.category)) categories.push(e.category); });
@@ -488,14 +594,13 @@ $("importAddBtn").onclick = () => {
   let dupes = 0;
   pendingImport.imported.forEach(e => { if (seen.has(key(e))) dupes++; else { seen.add(key(e)); fresh.push(e); } });
   finishImport(entries.concat(fresh),
-    "追加しました：" + fresh.length + " 件" + (dupes ? "（重複 " + dupes + " 件はスキップ）" : "") + (pendingImport.skipped ? "／形式が合わない " + pendingImport.skipped + " 行は対象外" : ""));
+    t("importAdded")(fresh.length, dupes, pendingImport.skipped));
 };
 $("importReplaceBtn").onclick = () => {
   if (!pendingImport) return;
-  const msg = "置き換えを実行します。\n\n現在登録されている明細 " + entries.length + " 件は全て削除され、ファイルの " + pendingImport.imported.length + " 件に置き換わります。\n\nよろしいですか？";
-  if (!confirm(msg)) return;
+  if (!confirm(t("replaceConfirm")(entries.length, pendingImport.imported.length))) return;
   finishImport(pendingImport.imported.slice(),
-    "置き換えました：" + pendingImport.imported.length + " 件" + (pendingImport.skipped ? "（形式が合わない " + pendingImport.skipped + " 行は対象外）" : ""));
+    t("importReplaced")(pendingImport.imported.length, pendingImport.skipped));
 };
 $("importCancelBtn").onclick = () => { pendingImport = null; $("importPanel").style.display = "none"; };
 
@@ -504,22 +609,22 @@ function catUsage(name){ return entries.filter(e => e.category === name).length;
 function renderCats(){
   $("catList").innerHTML = categories.map(c => {
     const n = catUsage(c);
-    return `<div class="row"><span>${esc(c)}<span class="tag">${n}件</span></span>` +
-      `<span><button class="mini-btn" data-rename="${esc(c)}">変更</button> ` +
+    return `<div class="row"><span>${esc(c)}<span class="tag">${t("usageTag")(n)}</span></span>` +
+      `<span><button class="mini-btn" data-rename="${esc(c)}">${t("rename")}</button> ` +
       (n === 0
-        ? `<button class="mini-btn danger" data-delcat="${esc(c)}">削除</button>`
-        : `<button class="mini-btn" disabled title="使われている種別は削除できません" style="opacity:.45">削除不可</button>`) +
+        ? `<button class="mini-btn danger" data-delcat="${esc(c)}">${t("del")}</button>`
+        : `<button class="mini-btn" disabled title="${t("inUseTitle")}" style="opacity:.45">${t("cantDelete")}</button>`) +
       `</span></div>`;
   }).join("");
   $("catList").querySelectorAll("[data-rename]").forEach(b => b.onclick = () => renameCategory(b.dataset.rename));
   $("catList").querySelectorAll("[data-delcat]").forEach(b => b.onclick = () => deleteCategory(b.dataset.delcat));
 }
 function renameCategory(oldName){
-  const input = prompt("種別名を変更します（過去の明細にも反映されます）", oldName);
+  const input = prompt(t("renamePrompt"), oldName);
   if (input === null) return;
   const name = input.trim();
   if (!name || name === oldName) return;
-  if (categories.includes(name)) { alert("その種別名は既にあります"); return; }
+  if (categories.includes(name)) { alert(t("dupName")); return; }
   categories = categories.map(c => c === oldName ? name : c);
   entries.forEach(e => { if (e.category === oldName) e.category = name; });
   if (selCat === oldName) selCat = name;
@@ -528,8 +633,8 @@ function renameCategory(oldName){
   renderAll(); renderCats();
 }
 function deleteCategory(name){
-  if (catUsage(name) > 0) { alert("使われている種別は削除できません"); return; }
-  if (!confirm("種別「" + name + "」を削除しますか？（未使用なので明細への影響はありません）")) return;
+  if (catUsage(name) > 0) { alert(t("inUseAlert")); return; }
+  if (!confirm(t("deleteCatConfirm")(name))) return;
   categories = categories.filter(c => c !== name);
   if (categories.length === 0) categories = DEFAULT_CATS.slice();
   if (selCat === name) selCat = categories[0];
@@ -538,14 +643,43 @@ function deleteCategory(name){
 }
 $("addCatBtn").onclick = () => {
   const name = $("newCatName").value.trim();
-  if (!name) { $("catErr").textContent = "種別名を入力してください"; return; }
-  if (categories.includes(name)) { $("catErr").textContent = "その種別名は既にあります"; return; }
+  if (!name) { $("catErr").textContent = t("catNameRequired"); return; }
+  if (categories.includes(name)) { $("catErr").textContent = t("dupName"); return; }
   categories.push(name);
   save(LS_CATS, categories);
   $("newCatName").value = "";
   $("catErr").textContent = "";
   renderAll(); renderCats();
 };
+
+// ---------- 言語切り替え ----------
+function refreshFormTexts(){
+  if (editingId) { $("formTitle").textContent = t("formEditTitle"); $("submitBtn").textContent = t("submitEdit"); }
+  else { $("formTitle").textContent = t("formAddTitle"); $("submitBtn").textContent = t("submitAdd"); }
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = t("appTitle");
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $("paySeg").querySelectorAll("button").forEach(b => { b.textContent = payLabel(b.dataset.pay); });
+  $("langJa").classList.toggle("on", lang === "ja");
+  $("langEn").classList.toggle("on", lang === "en");
+  refreshFormTexts();
+  renderAll();
+  renderSummary();
+  renderCompare();
+  renderCats();
+  renderImportInfo();
+}
+function setLang(l){
+  if (l !== "ja" && l !== "en") return;
+  lang = l;
+  save(LS_LANG, lang);
+  applyLang();
+}
+$("langJa").onclick = () => setLang("ja");
+$("langEn").onclick = () => setLang("en");
 
 // ---------- タブ ----------
 function switchTab(name){
@@ -564,7 +698,7 @@ $("fDate").value = todayStr();
 $("listMonth").value = monthOf(todayStr());
 $("sumMonth").value = monthOf(todayStr());
 resetForm();
-renderAll();
+applyLang();
 </script>
 </body>
 </html>
