@@ -20,7 +20,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 h1{font-size:20px;margin:0}
 .csv-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
-.tab{flex:1;padding:9px 4px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;font-size:14px;cursor:pointer}
+.tab{flex:1;padding:9px 2px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;font-size:13px;cursor:pointer}
 .tab.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px}
 .screen{display:none}.screen.on{display:block}
@@ -82,6 +82,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
     <button class="tab on" data-tab="reg">登録</button>
     <button class="tab" data-tab="sum">月次サマリ</button>
     <button class="tab" data-tab="cmp">月毎の比較</button>
+    <button class="tab" data-tab="cats">種別管理</button>
   </div>
 
   <!-- 登録 -->
@@ -146,6 +147,22 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
       <div class="checks" id="cmpChecks"></div>
       <div class="table-wrap"><table id="cmpTable"></table></div>
       <div class="sub" style="margin-top:8px">* は今月（途中経過）</div>
+    </div>
+  </section>
+
+  <!-- 種別管理 -->
+  <section class="screen" id="s-cats">
+    <div class="card">
+      <h2>種別の管理</h2>
+      <div class="sub">明細で使われている種別は削除できません（過去データが壊れるため）。名前の変更は過去の明細にも反映されます。削除できるのは未使用の種別だけです。</div>
+      <div class="lbl">種別を追加</div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="newCatName" placeholder="新しい種別名">
+        <button class="mini-btn" id="addCatBtn" style="padding:6px 16px;font-size:14px">追加</button>
+      </div>
+      <div class="err" id="catErr"></div>
+      <div class="lbl">種別の一覧</div>
+      <div id="catList"></div>
     </div>
   </section>
 </div>
@@ -451,12 +468,61 @@ $("importFile").onchange = async () => {
   alert("インポートしました：" + imported.length + " 件" + (skipped ? "（" + skipped + " 行スキップ）" : ""));
 };
 
+// ---------- 種別管理 ----------
+function catUsage(name){ return entries.filter(e => e.category === name).length; }
+function renderCats(){
+  $("catList").innerHTML = categories.map(c => {
+    const n = catUsage(c);
+    return `<div class="row"><span>${esc(c)}<span class="tag">${n}件</span></span>` +
+      `<span><button class="mini-btn" data-rename="${esc(c)}">変更</button> ` +
+      (n === 0
+        ? `<button class="mini-btn danger" data-delcat="${esc(c)}">削除</button>`
+        : `<button class="mini-btn" disabled title="使われている種別は削除できません" style="opacity:.45">削除不可</button>`) +
+      `</span></div>`;
+  }).join("");
+  $("catList").querySelectorAll("[data-rename]").forEach(b => b.onclick = () => renameCategory(b.dataset.rename));
+  $("catList").querySelectorAll("[data-delcat]").forEach(b => b.onclick = () => deleteCategory(b.dataset.delcat));
+}
+function renameCategory(oldName){
+  const input = prompt("種別名を変更します（過去の明細にも反映されます）", oldName);
+  if (input === null) return;
+  const name = input.trim();
+  if (!name || name === oldName) return;
+  if (categories.includes(name)) { alert("その種別名は既にあります"); return; }
+  categories = categories.map(c => c === oldName ? name : c);
+  entries.forEach(e => { if (e.category === oldName) e.category = name; });
+  if (selCat === oldName) selCat = name;
+  save(LS_CATS, categories);
+  save(LS_ENTRIES, entries);
+  renderAll(); renderCats();
+}
+function deleteCategory(name){
+  if (catUsage(name) > 0) { alert("使われている種別は削除できません"); return; }
+  if (!confirm("種別「" + name + "」を削除しますか？（未使用なので明細への影響はありません）")) return;
+  categories = categories.filter(c => c !== name);
+  if (categories.length === 0) categories = DEFAULT_CATS.slice();
+  if (selCat === name) selCat = categories[0];
+  save(LS_CATS, categories);
+  renderAll(); renderCats();
+}
+$("addCatBtn").onclick = () => {
+  const name = $("newCatName").value.trim();
+  if (!name) { $("catErr").textContent = "種別名を入力してください"; return; }
+  if (categories.includes(name)) { $("catErr").textContent = "その種別名は既にあります"; return; }
+  categories.push(name);
+  save(LS_CATS, categories);
+  $("newCatName").value = "";
+  $("catErr").textContent = "";
+  renderAll(); renderCats();
+};
+
 // ---------- タブ ----------
 function switchTab(name){
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === "s-" + name));
   if (name === "sum") renderSummary();
   if (name === "cmp") renderCompare();
+  if (name === "cats") renderCats();
 }
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => switchTab(t.dataset.tab));
 $("listMonth").onchange = renderList;
