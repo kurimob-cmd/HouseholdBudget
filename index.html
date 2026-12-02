@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家計簿</title>
+<style>
+:root{
+  --bg:#f6f7f5; --surface:#ffffff; --surface2:#eef1ec; --text:#22301f; --muted:#6b7a68;
+  --border:#d8ded4; --accent:#3e7d4e; --accent-text:#ffffff; --danger:#c04545;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#171a16; --surface:#21261f; --surface2:#2a3028; --text:#e6ede3; --muted:#9aa695;
+    --border:#3a4238; --accent:#5da873; --accent-text:#0f150e; --danger:#e08080; }
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:20px;margin:0}
+.csv-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;padding:9px 4px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;font-size:14px;cursor:pointer}
+.tab.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px}
+.screen{display:none}.screen.on{display:block}
+h2{margin:0 0 6px;font-size:16px}
+.lbl{font-size:12px;color:var(--muted);margin:12px 0 5px}
+input[type=date],input[type=month],input[type=text],input[type=number]{
+  width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:8px;padding:9px 10px;font-size:15px}
+.amt{font-size:22px;font-weight:700;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{flex:1;padding:9px 0;font-size:14px;background:var(--surface);color:var(--text);border:none;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--accent-text)}
+.btn{margin-top:16px;width:100%;padding:12px;border:none;border-radius:10px;background:var(--accent);color:var(--accent-text);font-size:16px;font-weight:600;cursor:pointer}
+.btn.sub{background:var(--surface);color:var(--text);border:1px solid var(--border);margin-top:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.row:last-child{border-bottom:none}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+.mini-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.mini-btn.danger{color:var(--danger)}
+.total{font-size:27px;font-weight:800;margin:2px 0}
+.sub{font-size:12px;color:var(--muted)}
+.bar-row{display:grid;grid-template-columns:56px 1fr 76px;gap:8px;align-items:center;font-size:13px;padding:4px 0}
+.bar{height:10px;border-radius:5px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--muted);font-weight:600}
+tr.tot td{font-weight:800;border-top:2px solid var(--border)}
+.table-wrap{overflow-x:auto}
+.mini-chart{display:flex;align-items:flex-end;gap:2px;height:48px;margin-top:6px}
+.mini-chart i{flex:1;background:var(--accent);border-radius:2px 2px 0 0;opacity:.85;min-height:2px}
+.up{color:var(--danger)}.down{color:var(--accent)}
+.empty{color:var(--muted);font-size:13.5px;padding:14px 0;text-align:center}
+.err{color:var(--danger);font-size:13px;margin-top:8px;min-height:16px}
+.month-pick{display:flex;gap:10px;align-items:center}
+.month-pick input{max-width:190px}
+.checks{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.checks label{font-size:13.5px;border:1px solid var(--border);border-radius:999px;padding:5px 11px;cursor:pointer;background:var(--surface)}
+.checks input{accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>家計簿</h1>
+    <button class="csv-btn" id="csvBtn">CSV出力</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="reg">登録</button>
+    <button class="tab" data-tab="sum">月次サマリ</button>
+    <button class="tab" data-tab="cmp">月毎の比較</button>
+  </div>
+
+  <!-- 登録 -->
+  <section class="screen on" id="s-reg">
+    <div class="card">
+      <h2 id="formTitle">支出を登録</h2>
+      <div class="lbl">日付</div>
+      <input type="date" id="fDate">
+      <div class="lbl">種別</div>
+      <div class="chips" id="catChips"></div>
+      <div class="lbl">タグ（過去のタグが候補に出ます）</div>
+      <input type="text" id="fTag" list="tagList" placeholder="タグを入力（任意）" autocomplete="off">
+      <datalist id="tagList"></datalist>
+      <div class="chips" id="tagChips" style="margin-top:6px"></div>
+      <div class="lbl">金額</div>
+      <input type="number" id="fAmount" class="amt" min="1" step="1" inputmode="numeric" placeholder="0">
+      <div class="lbl">決済手段</div>
+      <div class="seg" id="paySeg">
+        <button data-pay="現金">現金</button>
+        <button data-pay="カード" class="on">カード</button>
+        <button data-pay="ポイント">ポイント</button>
+      </div>
+      <div class="err" id="formErr"></div>
+      <button class="btn" id="submitBtn">登録する</button>
+      <button class="btn sub" id="cancelEditBtn" style="display:none">編集をキャンセル</button>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>明細</h2>
+      <div class="month-pick" style="margin:6px 0">
+        <input type="month" id="listMonth">
+        <span class="sub" id="listCount"></span>
+      </div>
+      <div id="entryList"></div>
+    </div>
+  </section>
+
+  <!-- 月次サマリ -->
+  <section class="screen" id="s-sum">
+    <div class="card">
+      <div class="month-pick">
+        <input type="month" id="sumMonth">
+      </div>
+      <div class="sub" id="sumNote" style="margin-top:8px"></div>
+      <div class="total" id="sumTotal">¥0</div>
+      <div class="sub" id="sumPace"></div>
+      <div class="lbl">カテゴリ別</div>
+      <div id="sumCats"></div>
+      <div class="lbl">決済手段別</div>
+      <div id="sumPays"></div>
+      <div class="lbl">日ごとの累計</div>
+      <div class="mini-chart" id="sumChart"></div>
+      <div class="sub" id="sumCount" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- 月毎の比較 -->
+  <section class="screen" id="s-cmp">
+    <div class="card">
+      <h2>月毎の比較</h2>
+      <div class="lbl">比較する月</div>
+      <div class="checks" id="cmpChecks"></div>
+      <div class="table-wrap"><table id="cmpTable"></table></div>
+      <div class="sub" style="margin-top:8px">* は今月（途中経過）</div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+const LS_ENTRIES = "household-budget.entries.v1";
+const LS_CATS = "household-budget.categories.v1";
+const DEFAULT_CATS = ["食費","外食費","遊興費","服飾費","雑費"];
+const PAYMENTS = ["現金","カード","ポイント"];
+
+const load = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let entries = load(LS_ENTRIES, []);
+let categories = load(LS_CATS, DEFAULT_CATS.slice());
+if (!Array.isArray(categories) || categories.length === 0) categories = DEFAULT_CATS.slice();
+
+const $ = id => document.getElementById(id);
+const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
+const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const monthOf = dateStr => dateStr.slice(0,7);
+const monthLabel = mk => { const [y,m] = mk.split("-"); return y + "年" + Number(m) + "月"; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- フォーム状態 ----------
+let selCat = categories[0];
+let selPay = "カード";
+let editingId = null;
+
+function renderCatChips(){
+  $("catChips").innerHTML = "";
+  categories.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip" + (c === selCat ? " on" : "");
+    b.textContent = c;
+    b.onclick = () => { selCat = c; renderCatChips(); };
+    $("catChips").appendChild(b);
+  });
+  const add = document.createElement("button");
+  add.className = "chip"; add.textContent = "＋追加";
+  add.onclick = () => {
+    const name = prompt("新しい種別名を入力してください");
+    if (!name) return;
+    const n = name.trim();
+    if (!n) return;
+    if (!categories.includes(n)) { categories.push(n); save(LS_CATS, categories); }
+    selCat = n; renderCatChips();
+  };
+  $("catChips").appendChild(add);
+}
+
+function allTags(){
+  const counts = new Map();
+  entries.forEach(e => { if (e.tag) counts.set(e.tag, (counts.get(e.tag) || 0) + 1); });
+  return [...counts.entries()].sort((a,b) => b[1] - a[1]).map(([t]) => t);
+}
+function renderTagHints(){
+  const tags = allTags();
+  $("tagList").innerHTML = tags.map(t => `<option value="${esc(t)}">`).join("");
+  $("tagChips").innerHTML = "";
+  tags.slice(0, 8).forEach(t => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = t;
+    b.onclick = () => { $("fTag").value = t; };
+    $("tagChips").appendChild(b);
+  });
+}
+
+$("paySeg").querySelectorAll("button").forEach(b => {
+  b.onclick = () => { selPay = b.dataset.pay; $("paySeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+});
+function setPay(p){
+  selPay = p;
+  $("paySeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.pay === p));
+}
+
+function resetForm(){
+  editingId = null;
+  $("fDate").value = todayStr();
+  $("fTag").value = "";
+  $("fAmount").value = "";
+  $("formErr").textContent = "";
+  $("formTitle").textContent = "支出を登録";
+  $("submitBtn").textContent = "登録する";
+  $("cancelEditBtn").style.display = "none";
+}
+
+$("submitBtn").onclick = () => {
+  const date = $("fDate").value;
+  const amount = Number($("fAmount").value);
+  const tag = $("fTag").value.trim();
+  if (!date) { $("formErr").textContent = "日付を入力してください"; return; }
+  if (!amount || amount <= 0) { $("formErr").textContent = "金額を入力してください"; return; }
+  if (editingId) {
+    const e = entries.find(x => x.id === editingId);
+    if (e) Object.assign(e, { date, category: selCat, tag, amount, payment: selPay });
+  } else {
+    entries.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2,8), date, category: selCat, tag, amount, payment: selPay });
+  }
+  save(LS_ENTRIES, entries);
+  $("listMonth").value = monthOf(date);
+  resetForm();
+  renderAll();
+};
+$("cancelEditBtn").onclick = () => { resetForm(); };
+
+function startEdit(id){
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  $("fDate").value = e.date;
+  selCat = e.category; renderCatChips();
+  $("fTag").value = e.tag || "";
+  $("fAmount").value = e.amount;
+  setPay(e.payment);
+  $("formTitle").textContent = "明細を編集";
+  $("submitBtn").textContent = "更新する";
+  $("cancelEditBtn").style.display = "";
+  switchTab("reg");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function deleteEntry(id){
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  if (!confirm(e.date + " の " + e.category + " " + yen(e.amount) + " を削除しますか？")) return;
+  entries = entries.filter(x => x.id !== id);
+  save(LS_ENTRIES, entries);
+  if (editingId === id) resetForm();
+  renderAll();
+}
+
+// ---------- 明細一覧 ----------
+function renderList(){
+  const mk = $("listMonth").value || monthOf(todayStr());
+  const list = entries.filter(e => monthOf(e.date) === mk).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  $("listCount").textContent = list.length + "件 / 合計 " + yen(list.reduce((s,e) => s + e.amount, 0));
+  if (list.length === 0) { $("entryList").innerHTML = '<div class="empty">この月の登録はまだありません</div>'; return; }
+  $("entryList").innerHTML = list.map(e =>
+    `<div class="row"><span>${esc(e.date.slice(5))} ${esc(e.category)}${e.tag ? `<span class="tag">${esc(e.tag)}</span>` : ""}</span>` +
+    `<span>${yen(e.amount)} ${esc(e.payment)} ` +
+    `<button class="mini-btn" data-edit="${e.id}">編集</button> <button class="mini-btn danger" data-del="${e.id}">削除</button></span></div>`
+  ).join("");
+  $("entryList").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
+  $("entryList").querySelectorAll("[data-del]").forEach(b => b.onclick = () => deleteEntry(b.dataset.del));
+}
+
+// ---------- 月次サマリ ----------
+function monthEntries(mk){ return entries.filter(e => monthOf(e.date) === mk); }
+function renderSummary(){
+  const mk = $("sumMonth").value || monthOf(todayStr());
+  const list = monthEntries(mk);
+  const total = list.reduce((s,e) => s + e.amount, 0);
+  const nowMk = monthOf(todayStr());
+  const isCurrent = mk === nowMk;
+  const today = new Date();
+  $("sumNote").textContent = monthLabel(mk) + (isCurrent ? "（" + today.getDate() + "日時点の途中経過）" : "");
+  $("sumTotal").textContent = yen(total);
+  // 前月同日ペース比較（今月のみ）
+  if (isCurrent) {
+    const d = today.getDate();
+    const prev = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const pmk = prev.getFullYear() + "-" + String(prev.getMonth()+1).padStart(2,"0");
+    const prevSame = monthEntries(pmk).filter(e => Number(e.date.slice(8,10)) <= d).reduce((s,e) => s + e.amount, 0);
+    if (prevSame > 0) {
+      const diff = total - prevSame;
+      $("sumPace").innerHTML = "前月の同日まで（" + yen(prevSame) + "）と比べて " +
+        (diff === 0 ? "同じペース" : diff > 0 ? `<span class="up">${yen(diff)} 多い</span> ペース` : `<span class="down">${yen(-diff)} 少ない</span> ペース`);
+    } else $("sumPace").textContent = "";
+  } else $("sumPace").textContent = "";
+  // カテゴリ別
+  const byCat = new Map();
+  list.forEach(e => byCat.set(e.category, (byCat.get(e.category) || 0) + e.amount));
+  const cats = [...byCat.entries()].sort((a,b) => b[1] - a[1]);
+  const max = cats.length ? cats[0][1] : 0;
+  $("sumCats").innerHTML = cats.length ? cats.map(([c,v]) =>
+    `<div class="bar-row"><span>${esc(c)}</span><div class="bar"><i style="width:${max ? Math.round(v/max*100) : 0}%"></i></div><span style="text-align:right">${yen(v)}</span></div>`
+  ).join("") : '<div class="empty">この月の登録はまだありません</div>';
+  // 決済手段別
+  const byPay = new Map();
+  list.forEach(e => byPay.set(e.payment, (byPay.get(e.payment) || 0) + e.amount));
+  $("sumPays").innerHTML = PAYMENTS.filter(p => byPay.has(p)).map(p =>
+    `<div class="row"><span>${p}</span><span>${yen(byPay.get(p))}</span></div>`).join("");
+  // 日ごと累計
+  const days = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)), 0).getDate();
+  const perDay = new Array(days).fill(0);
+  list.forEach(e => { perDay[Number(e.date.slice(8,10)) - 1] += e.amount; });
+  let cum = 0; const cums = perDay.map(v => (cum += v));
+  const cmax = cums.length ? cums[cums.length - 1] : 0;
+  const upto = isCurrent ? today.getDate() : days;
+  $("sumChart").innerHTML = cums.slice(0, upto).map(v =>
+    `<i style="height:${cmax ? Math.max(4, Math.round(v/cmax*100)) : 4}%"></i>`).join("");
+  $("sumCount").textContent = list.length + "件の登録";
+}
+
+// ---------- 月毎の比較 ----------
+function allMonths(){
+  const set = new Set(entries.map(e => monthOf(e.date)));
+  set.add(monthOf(todayStr()));
+  return [...set].sort();
+}
+let cmpSelected = null; // Set of month keys
+function renderCompare(){
+  const months = allMonths();
+  if (!cmpSelected) cmpSelected = new Set(months.slice(-3));
+  cmpSelected.forEach(m => { if (!months.includes(m)) cmpSelected.delete(m); });
+  $("cmpChecks").innerHTML = "";
+  months.forEach(mk => {
+    const label = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = cmpSelected.has(mk);
+    cb.onchange = () => { cb.checked ? cmpSelected.add(mk) : cmpSelected.delete(mk); renderCompareTable(); };
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(" " + monthLabel(mk)));
+    $("cmpChecks").appendChild(label);
+  });
+  renderCompareTable();
+}
+function renderCompareTable(){
+  const months = allMonths().filter(m => cmpSelected.has(m));
+  const nowMk = monthOf(todayStr());
+  if (months.length === 0) { $("cmpTable").innerHTML = '<tbody><tr><td class="empty">月を選んでください</td></tr></tbody>'; return; }
+  const catSet = [];
+  months.forEach(mk => monthEntries(mk).forEach(e => { if (!catSet.includes(e.category)) catSet.push(e.category); }));
+  const sum = (mk, cat) => monthEntries(mk).filter(e => !cat || e.category === cat).reduce((s,e) => s + e.amount, 0);
+  let html = "<thead><tr><th>カテゴリ</th>" + months.map(mk => `<th>${monthLabel(mk)}${mk === nowMk ? "*" : ""}</th>`).join("") + "</tr></thead><tbody>";
+  catSet.forEach(c => {
+    html += `<tr><td>${esc(c)}</td>` + months.map(mk => `<td>${yen(sum(mk, c))}</td>`).join("") + "</tr>";
+  });
+  html += '<tr class="tot"><td>合計</td>' + months.map(mk => `<td>${yen(sum(mk, null))}</td>`).join("") + "</tr></tbody>";
+  $("cmpTable").innerHTML = html;
+}
+
+// ---------- CSV出力 ----------
+$("csvBtn").onclick = () => {
+  if (entries.length === 0) { alert("登録がまだありません"); return; }
+  const rows = [["日付","種別","タグ","金額","決済手段"]];
+  [...entries].sort((a,b) => a.date.localeCompare(b.date)).forEach(e => rows.push([e.date, e.category, e.tag || "", e.amount, e.payment]));
+  const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "household-budget.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+// ---------- タブ ----------
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === "s-" + name));
+  if (name === "sum") renderSummary();
+  if (name === "cmp") renderCompare();
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+$("listMonth").onchange = renderList;
+$("sumMonth").onchange = renderSummary;
+
+function renderAll(){ renderCatChips(); renderTagHints(); renderList(); }
+$("fDate").value = todayStr();
+$("listMonth").value = monthOf(todayStr());
+$("sumMonth").value = monthOf(todayStr());
+resetForm();
+renderAll();
+</script>
+</body>
+</html>
