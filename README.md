@@ -2,7 +2,7 @@
 
 サーバなしで、ブラウザだけで動く家計簿アプリです。データはすべてブラウザ内（localStorage）に保存され、外部に送信されることはありません。
 
-**アプリ本体: [index.html](index.html)**
+**アプリはこちら: https://kurimob-cmd.github.io/HouseholdBudget/** （ソース: [index.html](index.html)）
 
 ## 使い方
 
