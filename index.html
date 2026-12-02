@@ -76,7 +76,14 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
       <input type="file" id="importFile" accept=".csv,text/csv" style="display:none">
     </span>
   </header>
-  <div class="sub" style="margin:-4px 0 10px">※ CSVインポートを実行すると、現在のデータは全て消えてファイルの内容に置き換わります。必要なら先にCSV出力でバックアップしてください。</div>
+  <div class="sub" style="margin:-4px 0 10px">※ CSVインポートは「追加」（今のデータに足す）か「置き換え」（今のデータを全て消す）が選べます。共有相手から受け取ったファイルは通常「追加」で取り込んでください。</div>
+  <div class="card" id="importPanel" style="display:none;margin-bottom:12px">
+    <h2>CSVインポート</h2>
+    <div class="sub" id="importInfo" style="margin:6px 0"></div>
+    <button class="btn" id="importAddBtn">追加する（重複はスキップ）</button>
+    <button class="btn sub" id="importReplaceBtn" style="color:var(--danger)">全て置き換える（現在のデータを削除）</button>
+    <button class="btn sub" id="importCancelBtn">キャンセル</button>
+  </div>
 
   <div class="tabs">
     <button class="tab on" data-tab="reg">登録</button>
@@ -429,6 +436,7 @@ function parseCsv(text){
   if (field !== "" || row.length) { row.push(field); rows.push(row); }
   return rows.filter(r => r.length > 1 || (r.length === 1 && r[0] !== ""));
 }
+let pendingImport = null;
 $("importBtn").onclick = () => $("importFile").click();
 $("importFile").onchange = async () => {
   const file = $("importFile").files[0];
@@ -445,28 +453,51 @@ $("importFile").onchange = async () => {
     const amount = Number(amountRaw);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !category || !amount || amount <= 0) { skipped++; return; }
     imported.push({
-      id: "imp-" + idx + "-" + Math.random().toString(36).slice(2, 8),
+      id: "imp-" + Date.now() + "-" + idx + "-" + Math.random().toString(36).slice(2, 8),
       date, category, tag: tag || "", amount,
       payment: PAYMENTS.includes(payment) ? payment : "現金",
     });
   });
   if (imported.length === 0) { alert("取り込める明細がありませんでした（形式をご確認ください）。現在のデータは変更されていません。"); return; }
-  const msg = "CSVインポートを実行します。\n\n現在登録されている明細 " + entries.length + " 件は全て削除され、" +
-    "ファイルの " + imported.length + " 件に置き換わります。" + (skipped ? "\n（形式が合わない " + skipped + " 行はスキップされます）" : "") +
-    "\n\nよろしいですか？";
-  if (!confirm(msg)) return;
-  entries = imported;
-  imported.forEach(e => { if (!categories.includes(e.category)) categories.push(e.category); });
+  pendingImport = { imported, skipped };
+  $("importInfo").textContent = "ファイルから " + imported.length + " 件の明細を読み込みました" +
+    (skipped ? "（形式が合わない " + skipped + " 行は対象外）" : "") + "。取り込み方法を選んでください。現在は " + entries.length + " 件の明細があります。";
+  $("importPanel").style.display = "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+function finishImport(newEntries, message){
+  entries = newEntries;
+  entries.forEach(e => { if (!categories.includes(e.category)) categories.push(e.category); });
   save(LS_ENTRIES, entries);
   save(LS_CATS, categories);
+  pendingImport = null;
+  $("importPanel").style.display = "none";
   cmpSelected = null;
   resetForm();
   $("listMonth").value = monthOf(todayStr());
   $("sumMonth").value = monthOf(todayStr());
   renderAll();
   switchTab("reg");
-  alert("インポートしました：" + imported.length + " 件" + (skipped ? "（" + skipped + " 行スキップ）" : ""));
+  alert(message);
+}
+$("importAddBtn").onclick = () => {
+  if (!pendingImport) return;
+  const key = e => [e.date, e.category, e.tag || "", e.amount, e.payment].join("|");
+  const seen = new Set(entries.map(key));
+  const fresh = [];
+  let dupes = 0;
+  pendingImport.imported.forEach(e => { if (seen.has(key(e))) dupes++; else { seen.add(key(e)); fresh.push(e); } });
+  finishImport(entries.concat(fresh),
+    "追加しました：" + fresh.length + " 件" + (dupes ? "（重複 " + dupes + " 件はスキップ）" : "") + (pendingImport.skipped ? "／形式が合わない " + pendingImport.skipped + " 行は対象外" : ""));
 };
+$("importReplaceBtn").onclick = () => {
+  if (!pendingImport) return;
+  const msg = "置き換えを実行します。\n\n現在登録されている明細 " + entries.length + " 件は全て削除され、ファイルの " + pendingImport.imported.length + " 件に置き換わります。\n\nよろしいですか？";
+  if (!confirm(msg)) return;
+  finishImport(pendingImport.imported.slice(),
+    "置き換えました：" + pendingImport.imported.length + " 件" + (pendingImport.skipped ? "（形式が合わない " + pendingImport.skipped + " 行は対象外）" : ""));
+};
+$("importCancelBtn").onclick = () => { pendingImport = null; $("importPanel").style.display = "none"; };
 
 // ---------- 種別管理 ----------
 function catUsage(name){ return entries.filter(e => e.category === name).length; }
