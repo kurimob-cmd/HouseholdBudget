@@ -70,8 +70,13 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
 <div class="wrap">
   <header>
     <h1>家計簿</h1>
-    <button class="csv-btn" id="csvBtn">CSV出力</button>
+    <span>
+      <button class="csv-btn" id="csvBtn">CSV出力</button>
+      <button class="csv-btn" id="importBtn">CSVインポート</button>
+      <input type="file" id="importFile" accept=".csv,text/csv" style="display:none">
+    </span>
   </header>
+  <div class="sub" style="margin:-4px 0 10px">※ CSVインポートを実行すると、現在のデータは全て消えてファイルの内容に置き換わります。必要なら先にCSV出力でバックアップしてください。</div>
 
   <div class="tabs">
     <button class="tab on" data-tab="reg">登録</button>
@@ -384,6 +389,66 @@ $("csvBtn").onclick = () => {
   a.download = "household-budget.csv";
   a.click();
   URL.revokeObjectURL(a.href);
+};
+
+// ---------- CSVインポート（全データを置き換え） ----------
+function parseCsv(text){
+  const rows = [];
+  let row = [], field = "", inQ = false;
+  const s = text.replace(/^﻿/, "");
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inQ) {
+      if (c === '"') { if (s[i+1] === '"') { field += '"'; i++; } else inQ = false; }
+      else field += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && s[i+1] === "\n") i++;
+      row.push(field); field = "";
+      rows.push(row); row = [];
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.length > 1 || (r.length === 1 && r[0] !== ""));
+}
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async () => {
+  const file = $("importFile").files[0];
+  $("importFile").value = "";
+  if (!file) return;
+  let text;
+  try { text = await file.text(); } catch { alert("ファイルの読み込みに失敗しました"); return; }
+  const rows = parseCsv(text);
+  const imported = [];
+  let skipped = 0;
+  rows.forEach((r, idx) => {
+    if (idx === 0 && (r[0] === "日付" || /date/i.test(r[0] || ""))) return; // ヘッダ行
+    const [date, category, tag, amountRaw, payment] = r.map(v => String(v ?? "").trim());
+    const amount = Number(amountRaw);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !category || !amount || amount <= 0) { skipped++; return; }
+    imported.push({
+      id: "imp-" + idx + "-" + Math.random().toString(36).slice(2, 8),
+      date, category, tag: tag || "", amount,
+      payment: PAYMENTS.includes(payment) ? payment : "現金",
+    });
+  });
+  if (imported.length === 0) { alert("取り込める明細がありませんでした（形式をご確認ください）。現在のデータは変更されていません。"); return; }
+  const msg = "CSVインポートを実行します。\n\n現在登録されている明細 " + entries.length + " 件は全て削除され、" +
+    "ファイルの " + imported.length + " 件に置き換わります。" + (skipped ? "\n（形式が合わない " + skipped + " 行はスキップされます）" : "") +
+    "\n\nよろしいですか？";
+  if (!confirm(msg)) return;
+  entries = imported;
+  imported.forEach(e => { if (!categories.includes(e.category)) categories.push(e.category); });
+  save(LS_ENTRIES, entries);
+  save(LS_CATS, categories);
+  cmpSelected = null;
+  resetForm();
+  $("listMonth").value = monthOf(todayStr());
+  $("sumMonth").value = monthOf(todayStr());
+  renderAll();
+  switchTab("reg");
+  alert("インポートしました：" + imported.length + " 件" + (skipped ? "（" + skipped + " 行スキップ）" : ""));
 };
 
 // ---------- タブ ----------
