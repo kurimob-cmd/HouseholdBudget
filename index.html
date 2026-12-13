@@ -11,7 +11,7 @@
 <meta name="twitter:card" content="summary">
 <style>
 :root{
-  --bg:#f6f7f5; --surface:#ffffff; --surface2:#eef1ec; --text:#22301f; --muted:#6b7a68;
+  --bg:#f6f7f5; --surface:#ffffff; --surface2:#eef1ec; --text:#22301f; --muted:#576857;
   --border:#d8ded4; --accent:#3e7d4e; --accent-text:#ffffff; --danger:#c04545;
 }
 @media (prefers-color-scheme: dark){
@@ -36,7 +36,7 @@ h2{margin:0 0 6px;font-size:16px}
 .lbl{font-size:12px;color:var(--muted);margin:12px 0 5px}
 input[type=date],input[type=month],input[type=text],input[type=number]{
   width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);
-  border-radius:8px;padding:9px 10px;font-size:15px}
+  border-radius:8px;padding:9px 10px;font-size:16px}
 .amt{font-size:22px;font-weight:700;text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
@@ -72,6 +72,23 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
 .checks{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
 .checks label{font-size:13.5px;border:1px solid var(--border);border-radius:999px;padding:5px 11px;cursor:pointer;background:var(--surface)}
 .checks input{accent-color:var(--accent)}
+
+/* a11y: focus ring / touch targets / reduced motion */
+:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.feedback{border-radius:10px;padding:11px 14px;margin:0 0 12px;font-size:14px;line-height:1.6}
+.feedback[hidden]{display:none}
+.form-err{color:#b93232;font-size:14px;margin-top:12px;min-height:1.4em}
+
+.csv-btn,.lang-toggle button,.tab,.chip,.seg button{min-height:44px}
+.lang-toggle button{min-width:44px}
+.chips{gap:8px}.tabs{gap:8px}
+.mini-btn{min-height:44px;padding:8px 14px;font-size:13px}
+.tag{font-size:12.5px}
+.checks label{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.checks input{width:20px;height:20px}
+input[type=date],input[type=month]{min-height:44px}
 </style>
 </head>
 <body>
@@ -94,6 +111,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
     <button class="btn sub" id="importCancelBtn" data-i18n="cancel">キャンセル</button>
   </div>
 
+  <div class="feedback" id="feedback" aria-live="polite" hidden></div>
   <div class="tabs">
     <button class="tab on" data-tab="reg" data-i18n="tabReg">登録</button>
     <button class="tab" data-tab="sum" data-i18n="tabSum">月次サマリ</button>
@@ -105,23 +123,23 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
   <section class="screen on" id="s-reg">
     <div class="card">
       <h2 id="formTitle">支出を登録</h2>
-      <div class="lbl" data-i18n="date">日付</div>
+      <label class="lbl" for="fDate" data-i18n="date" style="display:block">日付</label>
       <input type="date" id="fDate">
-      <div class="lbl" data-i18n="category">種別</div>
-      <div class="chips" id="catChips"></div>
-      <div class="lbl" data-i18n="tagLabel">タグ（過去のタグが候補に出ます）</div>
+      <div class="lbl" id="catChipsLabel" data-i18n="category">種別</div>
+      <div class="chips" id="catChips" role="group" aria-labelledby="catChipsLabel"></div>
+      <label class="lbl" for="fTag" data-i18n="tagLabel" style="display:block">タグ（過去のタグが候補に出ます）</label>
       <input type="text" id="fTag" list="tagList" placeholder="タグを入力（任意）" data-i18n-ph="tagPlaceholder" autocomplete="off">
       <datalist id="tagList"></datalist>
       <div class="chips" id="tagChips" style="margin-top:6px"></div>
-      <div class="lbl" data-i18n="amount">金額</div>
+      <label class="lbl" for="fAmount" data-i18n="amount" style="display:block">金額</label>
       <input type="number" id="fAmount" class="amt" min="1" step="1" inputmode="numeric" placeholder="0">
-      <div class="lbl" data-i18n="payment">決済手段</div>
-      <div class="seg" id="paySeg">
+      <div class="lbl" id="paySegLabel" data-i18n="payment">決済手段</div>
+      <div class="seg" id="paySeg" role="group" aria-labelledby="paySegLabel">
         <button data-pay="現金">現金</button>
         <button data-pay="カード" class="on">カード</button>
         <button data-pay="ポイント">ポイント</button>
       </div>
-      <div class="err" id="formErr"></div>
+      <div class="err" id="formErr" aria-live="polite"></div>
       <button class="btn" id="submitBtn">登録する</button>
       <button class="btn sub" id="cancelEditBtn" style="display:none" data-i18n="cancelEdit">編集をキャンセル</button>
     </div>
@@ -129,7 +147,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
     <div class="card" style="margin-top:12px">
       <h2 data-i18n="entries">明細</h2>
       <div class="month-pick" style="margin:6px 0">
-        <input type="month" id="listMonth">
+        <input type="month" id="listMonth" aria-label="明細の月 / Month for entries">
         <span class="sub" id="listCount"></span>
       </div>
       <div id="entryList"></div>
@@ -140,7 +158,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
   <section class="screen" id="s-sum">
     <div class="card">
       <div class="month-pick">
-        <input type="month" id="sumMonth">
+        <input type="month" id="sumMonth" aria-label="サマリの月 / Month for summary">
       </div>
       <div class="sub" id="sumNote" style="margin-top:8px"></div>
       <div class="total" id="sumTotal">¥0</div>
@@ -159,8 +177,8 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
   <section class="screen" id="s-cmp">
     <div class="card">
       <h2 data-i18n="tabCmp">月毎の比較</h2>
-      <div class="lbl" data-i18n="compareMonths">比較する月</div>
-      <div class="checks" id="cmpChecks"></div>
+      <div class="lbl" id="cmpChecksLabel" data-i18n="compareMonths">比較する月</div>
+      <div class="checks" id="cmpChecks" role="group" aria-labelledby="cmpChecksLabel"></div>
       <div class="table-wrap"><table id="cmpTable"></table></div>
       <div class="sub" style="margin-top:8px" data-i18n="cmpFootnote">* は今月（途中経過）</div>
     </div>
@@ -171,12 +189,12 @@ tr.tot td{font-weight:800;border-top:2px solid var(--border)}
     <div class="card">
       <h2 data-i18n="catsTitle">種別の管理</h2>
       <div class="sub" data-i18n="catsNote">明細で使われている種別は削除できません（過去データが壊れるため）。名前の変更は過去の明細にも反映されます。削除できるのは未使用の種別だけです。</div>
-      <div class="lbl" data-i18n="addCategory">種別を追加</div>
+      <label class="lbl" for="newCatName" data-i18n="addCategory" style="display:block">種別を追加</label>
       <div style="display:flex;gap:8px">
         <input type="text" id="newCatName" placeholder="新しい種別名" data-i18n-ph="newCatPlaceholder">
         <button class="mini-btn" id="addCatBtn" style="padding:6px 16px;font-size:14px" data-i18n="add">追加</button>
       </div>
-      <div class="err" id="catErr"></div>
+      <div class="err" id="catErr" aria-live="polite"></div>
       <div class="lbl" data-i18n="catList">種別の一覧</div>
       <div id="catList"></div>
     </div>
@@ -512,7 +530,7 @@ function renderCompareTable(){
 
 // ---------- CSV出力 ----------
 $("csvBtn").onclick = () => {
-  if (entries.length === 0) { alert(t("noEntriesYet")); return; }
+  if (entries.length === 0) { showFeedback(t("noEntriesYet"), true); return; }
   const rows = [["日付","種別","タグ","金額","決済手段"]];
   [...entries].sort((a,b) => a.date.localeCompare(b.date)).forEach(e => rows.push([e.date, e.category, e.tag || "", e.amount, e.payment]));
   const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
@@ -551,7 +569,7 @@ $("importFile").onchange = async () => {
   $("importFile").value = "";
   if (!file) return;
   let text;
-  try { text = await file.text(); } catch { alert(t("readFail")); return; }
+  try { text = await file.text(); } catch { showFeedback(t("readFail"), true); return; }
   const rows = parseCsv(text);
   const imported = [];
   let skipped = 0;
@@ -566,7 +584,7 @@ $("importFile").onchange = async () => {
       payment: PAYMENTS.includes(payment) ? payment : "現金",
     });
   });
-  if (imported.length === 0) { alert(t("importNone")); return; }
+  if (imported.length === 0) { showFeedback(t("importNone"), true); return; }
   pendingImport = { imported, skipped };
   renderImportInfo();
   $("importPanel").style.display = "";
@@ -589,7 +607,7 @@ function finishImport(newEntries, message){
   $("sumMonth").value = monthOf(todayStr());
   renderAll();
   switchTab("reg");
-  alert(message);
+  showFeedback(message, false);
 }
 $("importAddBtn").onclick = () => {
   if (!pendingImport) return;
@@ -629,7 +647,7 @@ function renameCategory(oldName){
   if (input === null) return;
   const name = input.trim();
   if (!name || name === oldName) return;
-  if (categories.includes(name)) { alert(t("dupName")); return; }
+  if (categories.includes(name)) { $("catErr").textContent = t("dupName"); return; }
   categories = categories.map(c => c === oldName ? name : c);
   entries.forEach(e => { if (e.category === oldName) e.category = name; });
   if (selCat === oldName) selCat = name;
@@ -638,7 +656,7 @@ function renameCategory(oldName){
   renderAll(); renderCats();
 }
 function deleteCategory(name){
-  if (catUsage(name) > 0) { alert(t("inUseAlert")); return; }
+  if (catUsage(name) > 0) { $("catErr").textContent = t("inUseAlert"); return; }
   if (!confirm(t("deleteCatConfirm")(name))) return;
   categories = categories.filter(c => c !== name);
   if (categories.length === 0) categories = DEFAULT_CATS.slice();
@@ -706,5 +724,39 @@ resetForm();
 applyLang();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script><!-- End Cloudflare Web Analytics -->
+
+<script>
+/* a11y helpers: aria-pressed sync + inline feedback (aria-live) */
+(function(){
+  var SEL='button.chip,button.tab,.seg button,.lang-toggle button,#favFilter';
+  function sync(el){ if(el.matches&&el.matches(SEL)) el.setAttribute('aria-pressed', (el.classList.contains('on')||el.classList.contains('active'))?'true':'false'); }
+  function syncAll(root){ (root.querySelectorAll?root:document).querySelectorAll(SEL).forEach(sync); if(root!==document) sync(root); }
+  syncAll(document);
+  new MutationObserver(function(muts){
+    muts.forEach(function(m){
+      if(m.type==='attributes') sync(m.target);
+      m.addedNodes&&m.addedNodes.forEach(function(n){ if(n.nodeType===1) syncAll(n); });
+    });
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  window.showFeedback=function(msg,isError){
+    var el=document.getElementById('feedback');
+    if(!el){ el=document.createElement('div'); el.id='feedback'; el.className='feedback'; el.setAttribute('aria-live','polite'); document.body.prepend(el); }
+    el.hidden=false;
+    el.style.background=isError?'#fdecec':'#e8f5ec';
+    el.style.color=isError?'#8f1d1d':'#14532d';
+    el.style.border='1px solid '+(isError?'#e5a3a3':'#9fd3ae');
+    el.textContent='';
+    requestAnimationFrame(function(){ el.textContent=msg; el.scrollIntoView({block:'nearest'}); });
+  };
+  window.showFormError=function(msg){
+    var el=document.getElementById('formErr');
+    if(el){ el.textContent=''; requestAnimationFrame(function(){ el.textContent=msg; }); var f=document.querySelector('#view-edit input'); if(f) f.focus(); }
+    else window.showFeedback(msg,true);
+  };
+  var editView=document.getElementById('view-edit');
+  if(editView) new MutationObserver(function(){ if(editView.classList.contains('active')){ var e=document.getElementById('formErr'); if(e) e.textContent=''; } })
+    .observe(editView,{attributes:true,attributeFilter:['class']});
+})();
+</script>
 </body>
 </html>
